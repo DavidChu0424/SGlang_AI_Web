@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SGLang AI 助手</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.7.2/font/bootstrap-icons.css">
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+        .chat-container {
+            height: 400px;
+            overflow-y: auto;
+            border: 1px solid #dee2e6;
+            border-radius: 0.375rem;
+            padding: 1rem;
+            background-color: white;
+        }
+        .message {
+            margin-bottom: 1rem;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            max-width: 80%;
+        }
+        .user-message {
+            background-color: #d1ecf1;
+            text-align: right;
+            margin-left: auto;
+        }
+        .bot-message {
+            background-color: #e2e3e5;
+            text-align: left;
+        }
+        .upload-area {
+            border: 2px dashed #ccc;
+            border-radius: 0.5rem;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background-color: #f8f9fa;
+        }
+        .upload-area:hover {
+            border-color: #0d6efd;
+            background-color: #e9f0ff;
+        }
+        .upload-area.dragover {
+            border-color: #0d6efd;
+            background-color: #dbe7ff;
+        }
+        .analysis-result {
+            background-color: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 1rem;
+            border-radius: 0.25rem;
+            margin-top: 1rem;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .loading {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="bi bi-robot me-2"></i>SGLang AI 助手
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link active" href="/">用戶端</a>
+                <a class="nav-link" href="/admin">管理後台</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="row">
+            <!-- 聊天區域 -->
+            <div class="col-md-7">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="bi bi-chat-dots me-2"></i>與 SGLang AI 對話</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="chat-container" class="chat-container mb-3"></div>
+                        <div class="input-group">
+                            <input type="text" id="question-input" class="form-control" placeholder="輸入您的問題...">
+                            <button class="btn btn-primary" id="ask-btn" type="button">
+                                <i class="bi bi-send"></i> 發送
+                            </button>
+                        </div>
+                        <div id="ai-loading" class="loading text-center mt-2">
+                            <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                            <span class="ms-2">AI 正在思考中...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 文件上傳區域 -->
+            <div class="col-md-5">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0"><i class="bi bi-cloud-arrow-up me-2"></i>文件上傳與分析</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="upload-area" class="upload-area mb-3">
+                            <i class="bi bi-file-earmark-arrow-up display-4 text-muted"></i>
+                            <p class="mb-1">點擊選擇文件或拖拽到此處</p>
+                            <p class="text-muted small">支持圖片 (PNG, JPG, GIF) 和文檔 (TXT, PDF)</p>
+                            <input type="file" id="file-input" class="d-none">
+                        </div>
+                        <div id="upload-status" class="alert d-none" role="alert"></div>
+                        <button id="upload-btn" class="btn btn-success w-100" disabled>
+                            <i class="bi bi-upload"></i> 上傳並分析文件
+                        </button>
+                        <div id="file-analysis" class="analysis-result mt-3 d-none">
+                            <h6><i class="bi bi-clipboard-data me-1"></i> 分析結果:</h6>
+                            <div id="analysis-content"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 聊天相關元素
+        const chatContainer = document.getElementById('chat-container');
+        const questionInput = document.getElementById('question-input');
+        const askBtn = document.getElementById('ask-btn');
+        const aiLoading = document.getElementById('ai-loading');
+        
+        // 文件上傳相關元素
+        const uploadArea = document.getElementById('upload-area');
+        const fileInput = document.getElementById('file-input');
+        const uploadBtn = document.getElementById('upload-btn');
+        const uploadStatus = document.getElementById('upload-status');
+        const fileAnalysis = document.getElementById('file-analysis');
+        const analysisContent = document.getElementById('analysis-content');
+        
+        let selectedFile = null;
+        
+        // 添加消息到聊天窗口
+        function addMessage(text, isUser) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user-message' : 'bot-message'}`;
+            messageDiv.textContent = text;
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+        
+        // 提問功能
+        askBtn.addEventListener('click', async () => {
+            const question = questionInput.value.trim();
+            if (!question) return;
+            
+            // 顯示用戶問題
+            addMessage(question, true);
+            questionInput.value = '';
+            askBtn.disabled = true;
+            aiLoading.style.display = 'block';
+            
+            try {
+                const response = await fetch('/ask', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ question })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    addMessage(data.answer, false);
+                } else {
+                    addMessage(`錯誤: ${data.error}`, false);
+                }
+            } catch (error) {
+                addMessage(`網絡錯誤: ${error.message}`, false);
+            } finally {
+                askBtn.disabled = false;
+                aiLoading.style.display = 'none';
+            }
+        });
+        
+        // 按 Enter 鍵提問
+        questionInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                askBtn.click();
+            }
+        });
+        
+        // 文件上傳功能
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                selectedFile = e.target.files[0];
+                uploadArea.innerHTML = `
+                    <i class="bi bi-file-earmark-text display-4 text-primary"></i>
+                    <p class="mb-1">已選擇文件: ${selectedFile.name}</p>
+                    <p class="text-muted small">點擊可重新選擇</p>
+                `;
+                uploadBtn.disabled = false;
+            }
+        });
+        
+        // 拖拽上傳功能
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            if (e.dataTransfer.files.length > 0) {
+                selectedFile = e.dataTransfer.files[0];
+                fileInput.files = e.dataTransfer.files; // 同步到隱藏的 input
+                uploadArea.innerHTML = `
+                    <i class="bi bi-file-earmark-text display-4 text-primary"></i>
+                    <p class="mb-1">已選擇文件: ${selectedFile.name}</p>
+                    <p class="text-muted small">點擊可重新選擇</p>
+                `;
+                uploadBtn.disabled = false;
+            }
+        });
+        
+        // 上傳按鈕事件
+        uploadBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+            
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            
+            uploadBtn.disabled = true;
+            uploadStatus.classList.add('d-none');
+            fileAnalysis.classList.add('d-none');
+            
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    uploadStatus.className = 'alert alert-success d-block';
+                    uploadStatus.innerHTML = `<i class="bi bi-check-circle me-1"></i> ${data.message}`;
+                    
+                    // 顯示分析結果
+                    if (data.analysis) {
+                        analysisContent.textContent = data.analysis;
+                        fileAnalysis.classList.remove('d-none');
+                    }
+                    
+                    // 清空選擇
+                    fileInput.value = '';
+                    selectedFile = null;
+                    uploadArea.innerHTML = `
+                        <i class="bi bi-file-earmark-arrow-up display-4 text-muted"></i>
+                        <p class="mb-1">點擊選擇文件或拖拽到此處</p>
+                        <p class="text-muted small">支持圖片 (PNG, JPG, GIF) 和文檔 (TXT, PDF)</p>
+                    `;
+                    uploadBtn.disabled = true;
+                } else {
+                    uploadStatus.className = 'alert alert-danger d-block';
+                    uploadStatus.innerHTML = `<i class="bi bi-exclamation-triangle me-1"></i> 上傳失敗: ${data.error}`;
+                }
+            } catch (error) {
+                uploadStatus.className = 'alert alert-danger d-block';
+                uploadStatus.innerHTML = `<i class="bi bi-exclamation-triangle me-1"></i> 網絡錯誤: ${error.message}`;
+            } finally {
+                uploadBtn.disabled = false;
+            }
+        });
+        
+        // 初始化聊天窗口
+        addMessage('您好！我是 SGLang AI 助手。請輸入您的問題，我會盡力為您解答。', false);
+    </script>
+</body>
+</html>

@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理後台 - SGLang AI 助手</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.7.2/font/bootstrap-icons.css">
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+        .sidebar {
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            padding-top: 4rem;
+            background-color: #343a40;
+            color: white;
+        }
+        .main-content {
+            margin-left: 250px;
+            padding-top: 4rem;
+        }
+        .nav-link {
+            color: rgba(255, 255, 255, 0.75);
+        }
+        .nav-link:hover, .nav-link.active {
+            color: white;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        .stat-card {
+            border-radius: 0.5rem;
+            transition: transform 0.2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        .table-container {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="bi bi-gear me-2"></i>管理後台
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/">返回前台</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- 側邊欄 -->
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link active" href="#dashboard" data-bs-toggle="tab">
+                                <i class="bi bi-speedometer2 me-2"></i>儀表板
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#qa-history" data-bs-toggle="tab">
+                                <i class="bi bi-chat-dots me-2"></i>問答記錄
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#uploads" data-bs-toggle="tab">
+                                <i class="bi bi-cloud-arrow-up me-2"></i>上傳文件
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#settings" data-bs-toggle="tab">
+                                <i class="bi bi-gear me-2"></i>系統設置
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- 主要內容 -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+                <div class="tab-content">
+                    <!-- 儀表板 -->
+                    <div class="tab-pane fade show active" id="dashboard">
+                        <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                            <h1 class="h2">儀表板</h1>
+                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-md-4 mb-3">
+                                <div class="card stat-card text-white bg-primary">
+                                    <div class="card-body">
+                                        <h5 class="card-title">總問答數</h5>
+                                        <h2 class="mb-0" id="total-qa-count">0</h2>
+                                        <small>次互動</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="card stat-card text-white bg-success">
+                                    <div class="card-body">
+                                        <h5 class="card-title">文件上傳</h5>
+                                        <h2 class="mb-0" id="total-upload-count">0</h2>
+                                        <small>個文件</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="card stat-card text-white bg-info">
+                                    <div class="card-body">
+                                        <h5 class="card-title">圖片上傳</h5>
+                                        <h2 class="mb-0" id="image-upload-count">0</h2>
+                                        <small>張圖片</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h5 class="mb-0"><i class="bi bi-clock-history me-1"></i>最近問答</h5>
+                                    </div>
+                                    <div class="card-body table-container">
+                                        <table class="table">
+                                            <thead>
+                                                <tr>
+                                                    <th>問題</th>
+                                                    <th>時間</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="recent-qa-table">
+                                                <tr><td colspan="2" class="text-center">暫無數據</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h5 class="mb-0"><i class="bi bi-file-earmark-text me-1"></i>最近上傳</h5>
+                                    </div>
+                                    <div class="card-body table-container">
+                                        <table class="table">
+                                            <thead>
+                                                <tr>
+                                                    <th>文件名</th>
+                                                    <th>類型</th>
+                                                    <th>時間</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="recent-upload-table">
+                                                <tr><td colspan="3" class="text-center">暫無數據</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 問答記錄 -->
+                    <div class="tab-pane fade" id="qa-history">
+                        <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                            <h1 class="h2">問答記錄</h1>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-striped">
+                                        <thead>
+                                            <tr>
+                                                <th>ID</th>
+                                                <th>問題</th>
+                                                <th>回答</th>
+                                                <th>時間</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="qa-history-table">
+                                            <tr><td colspan="4" class="text-center">加載中...</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 上傳文件 -->
+                    <div class="tab-pane fade" id="uploads">
+                        <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                            <h1 class="h2">上傳文件</h1>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-striped">
+                                        <thead>
+                                            <tr>
+                                                <th>ID</th>
+                                                <th>原始文件名</th>
+                                                <th>文件類型</th>
+                                                <th>上傳時間</th>
+                                                <th>操作</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="upload-history-table">
+                                            <tr><td colspan="5" class="text-center">加載中...</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 系統設置 -->
+                    <div class="tab-pane fade" id="settings">
+                        <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                            <h1 class="h2">系統設置</h1>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">SGLang 模型配置</h5>
+                                <form id="settings-form">
+                                    <div class="mb-3">
+                                        <label for="model-endpoint" class="form-label">模型端點</label>
+                                        <input type="text" class="form-control" id="model-endpoint" placeholder="http://192.168.3.107:8001/v1/chat/completions" value="http://192.168.3.107:8001/v1/chat/completions">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="api-key" class="form-label">API 密鑰</label>
+                                        <input type="password" class="form-control" id="api-key" placeholder="sk-...">
+                                    </div>
+                                    <div class="mb-3 form-check">
+                                        <input type="checkbox" class="form-check-input" id="enable-logging" checked>
+                                        <label class="form-check-label" for="enable-logging">啟用詳細日誌</label>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="bi bi-save me-1"></i>保存設置
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 載入問答歷史
+        async function loadQaHistory() {
+            try {
+                const response = await fetch('/qa-history');
+                const data = await response.json();
+                
+                const tableBody = document.getElementById('qa-history-table');
+                
+                if (data.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="4" class="text-center">暫無數據</td></tr>';
+                    return;
+                }
+                
+                tableBody.innerHTML = '';
+                data.forEach(item => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${item.id.substring(0, 8)}</td>
+                        <td>${item.question}</td>
+                        <td>${item.answer.substring(0, 50)}${item.answer.length > 50 ? '...' : ''}</td>
+                        <td>${new Date(item.timestamp).toLocaleString()}</td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+                
+                // 更新儀表板統計
+                document.getElementById('total-qa-count').textContent = data.length;
+                
+                // 更新最近問答
+                const recentTable = document.getElementById('recent-qa-table');
+                recentTable.innerHTML = '';
+                const recentData = data.slice(0, 5);
+                
+                if (recentData.length === 0) {
+                    recentTable.innerHTML = '<tr><td colspan="2" class="text-center">暫無數據</td></tr>';
+                } else {
+                    recentData.forEach(item => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${item.question.substring(0, 30)}${item.question.length > 30 ? '...' : ''}</td>
+                            <td>${new Date(item.timestamp).toLocaleTimeString()}</td>
+                        `;
+                        recentTable.appendChild(row);
+                    });
+                }
+            } catch (error) {
+                console.error('載入問答歷史失敗:', error);
+                document.getElementById('qa-history-table').innerHTML = '<tr><td colspan="4" class="text-center text-danger">載入失敗</td></tr>';
+            }
+        }
+        
+        // 載入上傳歷史
+        async function loadUploadHistory() {
+            try {
+                const response = await fetch('/upload-history');
+                const data = await response.json();
+                
+                const tableBody = document.getElementById('upload-history-table');
+                
+                if (data.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="5" class="text-center">暫無數據</td></tr>';
+                    return;
+                }
+                
+                tableBody.innerHTML = '';
+                data.forEach(item => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${item.id.substring(0, 8)}</td>
+                        <td>${item.original_name}</td>
+                        <td><span class="badge bg-${item.type === 'images' ? 'primary' : 'success'}">${item.type === 'images' ? '圖片' : '文檔'}</span></td>
+                        <td>${new Date(item.timestamp).toLocaleString()}</td>
+                        <td>
+                            <a href="/${item.path}" target="_blank" class="btn btn-sm btn-outline-primary">查看</a>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+                
+                // 更新儀表板統計
+                const totalUploads = data.length;
+                const imageUploads = data.filter(item => item.type === 'images').length;
+                
+                document.getElementById('total-upload-count').textContent = totalUploads;
+                document.getElementById('image-upload-count').textContent = imageUploads;
+                
+                // 更新最近上傳
+                const recentTable = document.getElementById('recent-upload-table');
+                recentTable.innerHTML = '';
+                const recentData = data.slice(0, 5);
+                
+                if (recentData.length === 0) {
+                    recentTable.innerHTML = '<tr><td colspan="3" class="text-center">暫無數據</td></tr>';
+                } else {
+                    recentData.forEach(item => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${item.original_name.substring(0, 20)}${item.original_name.length > 20 ? '...' : ''}</td>
+                            <td><span class="badge bg-${item.type === 'images' ? 'primary' : 'success'}">${item.type === 'images' ? '圖片' : '文檔'}</span></td>
+                            <td>${new Date(item.timestamp).toLocaleTimeString()}</td>
+                        `;
+                        recentTable.appendChild(row);
+                    });
+                }
+            } catch (error) {
+                console.error('載入上傳歷史失敗:', error);
+                document.getElementById('upload-history-table').innerHTML = '<tr><td colspan="5" class="text-center text-danger">載入失敗</td></tr>';
+            }
+        }
+        
+        // 保存設置
+        document.getElementById('settings-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            alert('設置已保存！在實際應用中，這裡會將配置保存到服務器。');
+        });
+        
+        // 初始化頁面
+        document.addEventListener('DOMContentLoaded', () => {
+            // 默認載入數據
+            loadQaHistory();
+            loadUploadHistory();
+            
+            // 設置選項卡切換事件
+            document.querySelectorAll('[data-bs-toggle="tab"]').forEach(tab => {
+                tab.addEventListener('shown.bs.tab', (e) => {
+                    const target = e.target.getAttribute('href');
+                    
+                    if (target === '#qa-history') {
+                        loadQaHistory();
+                    } else if (target === '#uploads') {
+                        loadUploadHistory();
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
